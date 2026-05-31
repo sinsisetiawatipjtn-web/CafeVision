@@ -885,6 +885,8 @@ elif menu == "What If Analysis":
             scenario_df
         )
 
+        baseline = calculate_dss(df)
+
         st.subheader(
             "Top 10 Setelah Skenario"
         )
