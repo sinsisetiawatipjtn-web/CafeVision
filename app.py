@@ -875,6 +875,16 @@ elif menu == "What If Analysis":
 
         from modules.whatif import apply_scenario
 
+        # ==========================
+        # HASIL AWAL
+        # ==========================
+
+        baseline = calculate_dss(df)
+
+        # ==========================
+        # HASIL SETELAH SKENARIO
+        # ==========================
+
         scenario_df = apply_scenario(
             df,
             traffic_change,
@@ -885,10 +895,61 @@ elif menu == "What If Analysis":
             scenario_df
         )
 
-        baseline = calculate_dss(df)
+        # ==========================
+        # LOKASI TERBAIK AWAL
+        # ==========================
+
+        lokasi_awal = baseline.iloc[0]["Lokasi"]
+
+        score_awal = baseline.iloc[0]["DSS_Score"]
+
+        rank_awal = baseline[
+            baseline["Lokasi"] == lokasi_awal
+        ]["Final_Ranking"].values[0]
+
+        rank_baru = result[
+            result["Lokasi"] == lokasi_awal
+        ]["Final_Ranking"].values[0]
+
+        score_baru = result[
+            result["Lokasi"] == lokasi_awal
+        ]["DSS_Score"].values[0]
+
+        # ==========================
+        # KPI
+        # ==========================
 
         st.subheader(
-            "Top 10 Setelah Skenario"
+            "📊 Dampak Skenario"
+        )
+
+        c1, c2, c3 = st.columns(3)
+
+        c1.metric(
+            "Lokasi Terbaik Awal",
+            lokasi_awal
+        )
+
+        c2.metric(
+            "Ranking",
+            rank_baru,
+            rank_baru - rank_awal
+        )
+
+        c3.metric(
+            "DSS Score",
+            round(score_baru, 2),
+            round(score_baru - score_awal, 2)
+        )
+
+        st.divider()
+
+        # ==========================
+        # TOP 10 SESUDAH SKENARIO
+        # ==========================
+
+        st.subheader(
+            "🏆 Top 10 Setelah Skenario"
         )
 
         st.dataframe(
@@ -900,6 +961,54 @@ elif menu == "What If Analysis":
                     "Recommendation"
                 ]
             ].head(10),
+            use_container_width=True
+        )
+
+        fig = px.bar(
+            result.head(10),
+            x="Lokasi",
+            y="DSS_Score",
+            color="Recommendation",
+            title="Top 10 Setelah Skenario"
+        )
+
+        st.plotly_chart(
+            fig,
+            use_container_width=True
+        )
+
+        # ==========================
+        # PERUBAHAN RANKING
+        # ==========================
+
+        compare = baseline[
+            ["Lokasi", "Final_Ranking"]
+        ].merge(
+            result[
+                ["Lokasi", "Final_Ranking"]
+            ],
+            on="Lokasi",
+            suffixes=(
+                "_Awal",
+                "_Baru"
+            )
+        )
+
+        compare["Perubahan"] = (
+            compare["Final_Ranking_Awal"]
+            -
+            compare["Final_Ranking_Baru"]
+        )
+
+        st.subheader(
+            "🚀 Top 10 Lokasi Paling Naik"
+        )
+
+        st.dataframe(
+            compare.sort_values(
+                by="Perubahan",
+                ascending=False
+            ).head(10),
             use_container_width=True
         )
 
